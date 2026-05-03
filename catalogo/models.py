@@ -9,6 +9,10 @@ class Autor(models.Model):
     Representa a un autor/a.
     Requerido: nombre, email único, biografía opcional.
     """
+    nombre = models.CharField(max_length=120)
+    email = models.EmailField(unique=True)
+    biografia = models.TextField(blank=True) 
+    # aca digo que es opcional blank=True
 
     # TODO: implementar los campos del modelo
     # Ejemplo de campo:
@@ -18,11 +22,9 @@ class Autor(models.Model):
     # email    → EmailField (unique=True)
     # biografia → TextField (blank=True para hacerlo opcional)
 
-    pass
-
     # Opcional: definir __str__ para que sea legible en el admin y en el shell
-    # def __str__(self) -> str:
-    #     return self.nombre
+    def __str__(self) -> str:
+        return self.nombre
 
 
 class Categoria(models.Model):
@@ -30,13 +32,10 @@ class Categoria(models.Model):
     Categoría temática de libros.
     Ejemplos: 'fantasía', 'ciencia ficción', 'historia'.
     """
-
+    nombre = models.CharField(max_length=100, unique=True)
     # TODO: implementar el campo nombre (unique=True)
-
-    pass
-
-    # def __str__(self) -> str:
-    #     return self.nombre
+    def __str__(self) -> str:
+        return self.nombre
 
 
 class Libro(models.Model):
@@ -44,6 +43,13 @@ class Libro(models.Model):
     Libro del catálogo de la biblioteca.
     Tiene relación N:1 con Autor y N:M con Categoria.
     """
+
+    titulo = models.CharField(max_length=200)
+    isbn = models.CharField(max_length=20, unique=True)
+    fecha_publicacion = models.DateField()
+    cantidad_total = models.PositiveIntegerField()
+    autor = models.ForeignKey(Autor, on_delete=models.PROTECT)
+    categorias = models.ManyToManyField(Categoria)
 
     # TODO: implementar los campos:
     # titulo          → CharField
@@ -57,7 +63,6 @@ class Libro(models.Model):
     # ¿Qué pasa si eliminás un autor que tiene libros? (PROTECT vs CASCADE)
     # ¿Por qué isbn debe ser único?
 
-    pass
 
     def prestamos_activos(self) -> int:
         """
@@ -66,9 +71,11 @@ class Libro(models.Model):
         Un préstamo es "activo" cuando no se ha registrado devolución.
         """
         # TODO: implementar con ORM usando filter sobre los préstamos relacionados
+        
         # Pista: self.prestamo_set.filter(fecha_devolucion__isnull=True).count()
         #        (o el related_name que hayas definido en Prestamo.libro)
-        raise NotImplementedError
+        return self.prestamo_set.filter(fecha_devolucion__isnull=True).count()
+    
 
     def disponibles(self) -> int:
         """
@@ -76,12 +83,12 @@ class Libro(models.Model):
         cantidad_total - prestamos_activos()
         """
         # TODO: implementar
-        raise NotImplementedError
+        return self.cantidad_total - self.prestamos_activos()
 
     def tiene_disponibles(self) -> bool:
         """Retorna True si hay al menos una copia disponible."""
         # TODO: implementar
-        raise NotImplementedError
+        return self.disponibles() > 0
 
 
 class Prestamo(models.Model):
@@ -102,4 +109,7 @@ class Prestamo(models.Model):
     # Tip: podés usar default=timezone.now si querés fecha automática,
     #      o dejarlo sin default para que el test lo defina explícitamente.
 
-    pass
+    libro = models.ForeignKey(Libro, on_delete=models.CASCADE)
+    nombre_prestatario = models.CharField(max_length=100)
+    fecha_prestamo = models.DateField(default=timezone.now)
+    fecha_devolucion = models.DateField(null=True, blank=True)
